@@ -41,13 +41,14 @@ pre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 inherit;background:
 #ts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f1f2b;color:#fff;padding:8px 16px;border-radius:20px;display:none;z-index:20}
 #sd{position:fixed;top:0;left:0;bottom:0;width:240px;background:var(--cd);border-right:1px solid var(--ln);transform:translateX(-100%);transition:.2s;z-index:15;padding:calc(18px + env(safe-area-inset-top,0px)) 12px 12px}#sd.on{transform:none}#sd button{display:block;width:100%;text-align:left;margin-top:8px}
 #sd{display:flex;flex-direction:column;overflow:auto}#us{margin-top:auto;padding-top:12px;border-top:1px solid var(--ln)}#us:empty{display:none}.av{display:inline-flex;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:700;align-items:center;justify-content:center;margin-right:10px;flex:none}#sd .ub{display:flex;align-items:center}#sd .ub.on{border-color:var(--ac)}
+button,.opt{transition:transform .12s,filter .12s,box-shadow .12s}button:active,.opt:active{transform:scale(.94);filter:brightness(1.15)}.tp{box-shadow:0 0 0 3px var(--ac)!important}
 </style></head><body>
 <div id="lg" style="position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px"><div class="sh" style="width:100%;margin:0"><small class="mu">TRUSTIFY REVIEWS</small><h2>Login</h2><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password"><div id="le" style="color:var(--bad);margin-top:8px"></div><div class="ac"><button class="go" onclick="login()">Login</button></div></div></div>
 <header><div style="display:flex;gap:10px;align-items:center"><button class="ic" onclick="sb(1)">☰</button><div><small>TRUSTIFY REVIEWS</small><h1 id="ttl">Order Dashboard</h1></div></div><button class="pb" id="ab" onclick="newO()">+ Add New Order</button></header>
 <div id="note"></div><div id="v-dash"><section id="cards" class="g"></section>
 <div class="bar"><input type="text" id="q" placeholder="Search by name, mobile, or catalog ID…" oninput="F.q=this.value;draw()">
 <select id="st" onchange="F.st=this.value;draw()"><option value="all">All Status</option><option value="new">New</option><option value="processing">Processing</option><option value="completed">Completed</option></select>
-<input type="date" id="dt" onchange="F.d=this.value;draw()"><button onclick="draw()">Refresh</button></div>
+<input type="date" id="dt" onchange="F.d=this.value;draw()"><button onclick="draw();toast('Refreshed ✓')">Refresh</button></div>
 <div id="cnt" class="mu"></div><div id="list"></div></div>
 <div id="v-qs" hidden><div class="c"><h2>Target Quality Score Calculator</h2><div class="mu">Current review stats ane target negative % nakho, kitla positive reviews joiye e male.</div>
 <label>Current Total Reviews</label><input type="number" id="qa" placeholder="e.g. 764"><label>Current Negative Reviews</label><input type="number" id="qb" placeholder="e.g. 167"><label>Target Quality Score (%)</label><input type="number" id="qc" placeholder="e.g. 15">
@@ -87,7 +88,7 @@ function draw(){
  <div>${o.items.map(i=>`<span class="ch">${E(i.cid)} ×${i.qty}</span>`).join('')}</div>
  <div class="b"><select class="s-${o.status}" onchange="stt('${o.id}',this.value)">${['new','processing','completed'].map(v=>`<option value="${v}" ${v==o.status?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>
  <span>Qty ${t.q} <button class="ic" onclick="det('${o.id}')">👁</button> <a href="tel:${E(o.mobile)}"><button class="ic">📞</button></a> <button class="ic dl" onclick="del('${o.id}',this)">🗑</button></span></div></div>`}).join('')||'<p class="mu">No orders yet — tap “Add New Order”.</p>'}
-const stt=(id,v)=>db.doc('orders/'+id).update({status:v});
+const stt=(id,v)=>db.doc('orders/'+id).update({status:v}).then(()=>toast('Status updated ✓'));
 function del(id,b){if(dc!=id){dc=id;b.textContent='Delete?';setTimeout(()=>{dc=null;b.textContent='🗑'},3000);return}db.doc('orders/'+id).delete();dc=null}
 /* ---------- order details ---------- */
 function det(id){const o=O.find(x=>x.id==id);if(!o)return;const t=tot(o);
@@ -122,8 +123,10 @@ function up(){const o=od(),t=tot(o);$('#tq').textContent=`Total Qty: ${t.q}`;
  $('#sum').innerHTML=`<div><span>Catalog amount</span><b>${R(t.c)}</b></div><div><span>Service charge (${R(o.rate)} × ${t.q})</span><b>${R(t.s)}</b></div><div><span>Total payment</span><b style="color:var(--ac)">${R(t.t)}</b></div>`;
  ['gu','hi','en'].forEach(l=>$('#l-'+l).classList.toggle('on',D.lang==l));
  $('#pv').textContent=D.mode=='new'?qt(o,D.lang):bt(D.name,o,D.workers)}
-function cs(v){const k=v.toLowerCase(),l=C.filter(c=>(c.name+c.mobile).toLowerCase().includes(k)).slice(0,6);
- $('#cl').innerHTML=l.map(c=>`<div class="opt" onclick="pc('${c.id}')"><span>${E(c.name)}</span><small class="mu">${E(c.mobile)}</small></div>`).join('')||'<div class="mu">No client found</div>'}
+let CL=6;
+function cs(v,m){if(!m)CL=6;const k=v.toLowerCase(),a=C.filter(c=>(c.name+c.mobile).toLowerCase().includes(k)),l=a.slice(0,CL);
+ $('#cl').innerHTML=l.map(c=>`<div class="opt" onclick="pc('${c.id}')"><span>${E(c.name)}</span><small class="mu">${E(c.mobile)}</small></div>`).join('')||'<div class="mu">No client found</div>';
+ if(a.length>CL)$('#cl').innerHTML+=`<button class="dash" onclick="cs($('#cs').value,CL+=10)">↓ More clients (${a.length-CL})</button>`}
 function pc(id){const c=C.find(x=>x.id==id);D.cid=id;D.rate=c.rate??40;$('#rate').value=D.rate;$('#ch').innerHTML=`<b>${E(c.name)}</b> · ${E(c.mobile)}`;$('#cl').innerHTML='';$('#cs').value='';up()}
 function ncl(){$('#nc').innerHTML=`<div class="pf"><input id="n1" placeholder="Client name"><br><br><input id="n2" inputmode="numeric" placeholder="10-digit mobile"><br><br><input id="n3" placeholder="Address (optional)"><br><br><input id="n4" type="number" value="40" placeholder="Service charge per order"><div class="ac"><button class="go" onclick="addc()">Add Client</button></div></div>`}
 async function addc(){const name=$('#n1').value.trim(),mob=$('#n2').value.trim();
@@ -144,11 +147,12 @@ function qs(){const a=+$('#qa').value,b=+$('#qb').value,c=+$('#qc').value;
  if(!(a>0)||b<0||b>a||!(c>0&&c<100)){$('#qo').innerHTML='<p class="mu">Sachi sankhya nakho (negative ≤ total, target 0 thi 100 vacche).</p>';return}
  const cur=b/a*100,req=Math.ceil(b*100/c-1e-9),ex=Math.max(0,req-a),n=x=>x.toLocaleString('en-IN');
  $('#qo').innerHTML=`<div class="g" style="margin-top:10px"><div class="c"><small>Current negative ratio</small><b>${cur.toFixed(2)}%</b></div><div class="c"><small>Target negative ratio</small><b>${c}%</b></div><div class="c"><small>Required total reviews</small><b>${n(Math.max(req,a))}</b></div><div class="c"><small>Extra positive needed</small><b style="color:var(--ac)">${n(ex)}</b></div></div><p class="mu">${ex?`Tamare navo koi negative review aavya vagar <b>${n(ex)}</b> positive reviews joiye, jethi <b>${c}%</b> target puro thay.`:'Tame pehla thi j target par ke tena karta saru chho.'}</p>`}
-function qr(){['qa','qb','qc'].forEach(i=>$('#'+i).value='');$('#qo').innerHTML=''}
+function qr(){['qa','qb','qc'].forEach(i=>$('#'+i).value='');$('#qo').innerHTML='';toast('Reset ✓')}
 function dl(){const k=$('#lq').value.toLowerCase(),l=C.filter(c=>(c.name+c.mobile).toLowerCase().includes(k));
  $('#ll').innerHTML=l.map(c=>`<div class="o"><div class="t"><b>${E(c.name)}</b><button class="ic" onclick="ec('${c.id}')">✏️ Edit</button></div><div class="mu">📞 ${E(c.mobile)}</div><div class="b"><span>Service charge: <b>${R(c.rate??40)}</b></span><span class="mu">${O.filter(o=>o.clientId==c.id).length} orders</span></div></div>`).join('')||'<p class="mu">No clients yet.</p>'}
 function ec(id){const c=C.find(x=>x.id==id);modal(`<h2>Edit Client</h2><label>Name</label><input id="en" value="${E(c.name)}"><label>Service charge per order</label><input type="number" id="er" value="${c.rate??40}"><div class="ac"><button class="go" onclick="svc('${id}')">Save</button></div>`)}
 async function svc(id){const n=$('#en').value.trim();if(!n){toast('Name joiye');return}await db.doc('clients/'+id).update({name:n,rate:$('#er').value===''?0:+$('#er').value});cl();toast('Saved ✓')}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,.opt');if(!b)return;b.classList.add('tp');setTimeout(()=>b.classList.remove('tp'),300);try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}},true);
 /* ---------- Supabase + login ---------- */
 const SB=supabase.createClient('https://xtcaztkjnuujlpyalkzq.supabase.co','sb_publishable_xk23tir-jmpOnR1SOvg09g_QgFrszYp');
 let mem={clients:new Map(),orders:new Map()},lis={},VU=null,OWN=null,PF=[];
