@@ -156,21 +156,21 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,.op
 /* ---------- Supabase + login ---------- */
 const SB=supabase.createClient('https://xtcaztkjnuujlpyalkzq.supabase.co','sb_publishable_xk23tir-jmpOnR1SOvg09g_QgFrszYp');
 let mem={clients:new Map(),orders:new Map()},lis={},VU=null,OWN=null,PF=[];
-function emit(t){const a=[...mem[t].entries()].map(([id,d])=>({id,data:()=>d})).filter(x=>!VU||x.data()._u==VU);if(t=='orders')a.sort((x,y)=>(y.data().at||0)-(x.data().at||0));lis[t]&&lis[t]({docs:a})}
+function emit(t){const a=[...mem[t].entries()].map(([id,d])=>({id,data:()=>d})).filter(x=>x.data()._u==(VU||OWN));if(t=='orders')a.sort((x,y)=>(y.data().at||0)-(x.data().at||0));lis[t]&&lis[t]({docs:a})}
 async function pull(t){const{data,error}=await SB.from(t).select('id,data,user_id');if(error)throw error;mem[t]=new Map(data.map(r=>[r.id,{...r.data,_u:r.user_id}]));emit(t)}
-async function up(t,id,d){const{_u,...x}=d,u=_u||VU;const{error}=await SB.from(t).upsert({id,data:x,at:x.at||0,...(u?{user_id:u}:{})});if(error){toast('Save failed');throw error}mem[t].set(id,{...x,_u:u});emit(t)}
+async function up(t,id,d){const{_u,...x}=d,u=_u||VU||OWN;const{error}=await SB.from(t).upsert({id,data:x,at:x.at||0,...(u?{user_id:u}:{})});if(error){toast('Save failed');throw error}mem[t].set(id,{...x,_u:u});emit(t)}
 const mk=t=>({onSnapshot:(f,er)=>{lis[t]=f;pull(t).catch(er)}});
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 async function loadUsers(){const{data}=await SB.from('profiles').select('user_id,name');PF=(data||[]).filter(p=>p.user_id!=OWN);drawUsers()}
-function drawUsers(){$('#us').innerHTML='<div class="mu">BOYS</div><button class="ub'+(VU?'':' on')+'" onclick="pu(null)"><span class="av">★</span>All (Owner)</button>'+PF.map(p=>`<button class="ub${VU==p.user_id?' on':''}" onclick="pu('${p.user_id}')"><span class="av">${E((p.name||'?')[0].toUpperCase())}</span>${E(cap(p.name))}</button>`).join('')}
-function pu(id){VU=id;const p=PF.find(x=>x.user_id==id);$('#who').textContent=id&&p?'Viewing: '+cap(p.name):'Owner (all data)';emit('clients');emit('orders');drawUsers();cl();go('dash')}
+function drawUsers(){$('#us').innerHTML='<div class="mu">BOYS</div><button class="ub'+(VU?'':' on')+'" onclick="pu(null)"><span class="av">★</span>My Panel (Owner)</button>'+PF.map(p=>`<button class="ub${VU==p.user_id?' on':''}" onclick="pu('${p.user_id}')"><span class="av">${E((p.name||'?')[0].toUpperCase())}</span>${E(cap(p.name))}</button>`).join('')}
+function pu(id){VU=id;const p=PF.find(x=>x.user_id==id);$('#who').textContent=id&&p?'Viewing: '+cap(p.name):'Owner (my panel)';emit('clients');emit('orders');drawUsers();cl();go('dash')}
 function boot(u){$('#lg').style.display='none';OWN=u.id;
  db={collection:t=>({...mk(t),orderBy:()=>mk(t)}),doc:p=>{const[t,id]=p.split('/');return{set:d=>up(t,id,d),update:d=>up(t,id,{...(mem[t].get(id)||{}),...d}),delete:async()=>{const{error}=await SB.from(t).delete().eq('id',id);if(error){toast('Delete failed');throw error}mem[t].delete(id);emit(t)}}}};
  const er=e=>{$('#note').textContent='Could not load data: '+(e.message||e)};
  db.collection('clients').onSnapshot(s=>{C=s.docs.map(d=>({id:d.id,...d.data()}));dl();draw()},er);
  db.collection('orders').orderBy('at','desc').onSnapshot(s=>{$('#note').textContent='';O=s.docs.map(d=>({id:d.id,...d.data()}));draw()},er);
  setInterval(()=>{pull('clients').catch(()=>{});pull('orders').catch(()=>{})},25000);
- const ow=u.app_metadata&&u.app_metadata.role=='owner';$('#who').textContent=ow?'Owner (all data)':'User: '+(u.email||'').split('@')[0];if(ow)loadUsers().catch(()=>{})}
+ const ow=u.app_metadata&&u.app_metadata.role=='owner';$('#who').textContent=ow?'Owner (my panel)':'User: '+(u.email||'').split('@')[0];if(ow)loadUsers().catch(()=>{})}
 async function login(){const u=$('#lu').value.trim(),p=$('#lp').value;if(!u||!p){$('#le').textContent='Username ane password nakho';return}
  const{data,error}=await SB.auth.signInWithPassword({email:u.includes('@')?u:u.toLowerCase()+'@trustify.app',password:p});
  if(error){$('#le').textContent='Username ke password khotu chhe';return}$('#lp').value='';boot(data.user)}
